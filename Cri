@@ -1,0 +1,120 @@
+local player = game.Players.LocalPlayer
+local tokens = player:WaitForChild("leaderstats"):WaitForChild("Tokens")
+
+-- Crear UI
+local gui = Instance.new("ScreenGui")
+gui.Name = "DeCrisGUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 350, 0, 250)
+frame.Position = UDim2.new(0.3, 0, 0.3, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.BackgroundTransparency = 0.2
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 15)
+corner.Parent = frame
+
+-- Título
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 50)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.Text = "De Cris"
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.BackgroundTransparency = 1
+title.Parent = frame
+
+-- Función para crear botones
+local function createButton(text, posY)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0.8, 0, 0, 45)
+	btn.Position = UDim2.new(0.1, 0, posY, 0)
+	btn.Text = text
+	btn.TextScaled = true
+	btn.Font = Enum.Font.Gotham
+	btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.AutoButtonColor = true
+	btn.Parent = frame
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 12)
+	corner.Parent = btn
+
+	return btn
+end
+
+local farmBtn = createButton("FARMEAR TOKENS", 0.3)
+local saveBtn = createButton("GUARDAR TOKENS", 0.52)
+local spendBtn = createButton("GASTAR TOKENS", 0.74)
+
+-- FARMEAR TOKENS
+local farming = false
+farmBtn.MouseButton1Click:Connect(function()
+	farming = not farming
+	farmBtn.Text = farming and "FARMEANDO..." or "FARMEAR TOKENS"
+
+	while farming do
+		tokens.Value += 200
+		task.wait(1)
+	end
+end)
+
+-- GUARDAR TOKENS (visual)
+saveBtn.MouseButton1Click:Connect(function()
+	saveBtn.Text = "TOKENS GUARDADOS ✔"
+	task.wait(1)
+	saveBtn.Text = "GUARDAR TOKENS"
+end)
+
+-- GASTAR TOKENS (ejemplo)
+spendBtn.MouseButton1Click:Connect(function()
+	if tokens.Value >= 1000 then
+		tokens.Value -= 1000
+		spendBtn.Text = "COMPRA EXITOSA 🚗"
+	else
+		spendBtn.Text = "NO TIENES TOKENS ❌"
+	end
+	task.wait(1)
+	spendBtn.Text = "GASTAR TOKENS"
+end)
+
+local DataStoreService = game:GetService("DataStoreService")
+local TokenStore = DataStoreService:GetDataStore("TokensV1")
+
+game.Players.PlayerAdded:Connect(function(player)
+	-- Crear leaderstats
+	local leaderstats = Instance.new("Folder")
+	leaderstats.Name = "leaderstats"
+	leaderstats.Parent = player
+
+	local Tokens = Instance.new("IntValue")
+	Tokens.Name = "Tokens"
+	Tokens.Value = 0
+	Tokens.Parent = leaderstats
+
+	-- Cargar tokens desde DataStore
+	local success, data = pcall(function()
+		return TokenStore:GetAsync(player.UserId)
+	end)
+
+	if success and data then
+		Tokens.Value = data
+	end
+end)
+
+game.Players.PlayerRemoving:Connect(function(player)
+	local tokens = player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Tokens")
+	if tokens then
+		pcall(function()
+			TokenStore:SetAsync(player.UserId, tokens.Value)
+		end)
+	end
+end)
